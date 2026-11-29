@@ -68,16 +68,16 @@ export function SimpleFooterWithFourGrids({
               <h4 className="font-bold text-white font-outfit text-sm">Socials</h4>
               <ul className="space-y-2 text-slate-400">
                 <li>
-                  <a href="https://github.com" target="_blank" rel="noreferrer" className="hover:text-white transition">GitHub</a>
+                  <a href="https://github.com/Goutam16-Withcode/Neurolytix-AI" target="_blank" rel="noreferrer" className="hover:text-white transition">GitHub Repo</a>
                 </li>
                 <li>
-                  <a href="https://twitter.com" target="_blank" rel="noreferrer" className="hover:text-white transition">Twitter / X</a>
+                  <a href="https://github.com/Goutam16-Withcode" target="_blank" rel="noreferrer" className="hover:text-white transition">GitHub Profile</a>
                 </li>
                 <li>
-                  <a href="https://discord.com" target="_blank" rel="noreferrer" className="hover:text-white transition">Discord</a>
+                  <a href="https://www.linkedin.com/in/goutam-sharma-3179262a4/" target="_blank" rel="noreferrer" className="hover:text-white transition">LinkedIn</a>
                 </li>
                 <li>
-                  <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="hover:text-white transition">LinkedIn</a>
+                  <a href="https://www.kaggle.com/goutamsharma12" target="_blank" rel="noreferrer" className="hover:text-white transition">Kaggle</a>
                 </li>
                 <li>
                   <a href="https://huggingface.co" target="_blank" rel="noreferrer" className="hover:text-white transition">HuggingFace</a>
@@ -85,24 +85,24 @@ export function SimpleFooterWithFourGrids({
               </ul>
             </div>
 
-            {/* Grid 3: Legal */}
+            {/* Grid 3: Resources & Governance */}
             <div className="space-y-3">
-              <h4 className="font-bold text-white font-outfit text-sm">Legal</h4>
+              <h4 className="font-bold text-white font-outfit text-sm">Resources</h4>
               <ul className="space-y-2 text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-white transition">Privacy Policy</a>
+                  <a href="https://github.com/Goutam16-Withcode/Neurolytix-AI#readme" target="_blank" rel="noreferrer" className="hover:text-white transition">Architecture & README</a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-white transition">Terms of Service</a>
+                  <a href="http://localhost:8000/docs" target="_blank" rel="noreferrer" className="hover:text-white transition">FastAPI Docs</a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-white transition">Cookie Policy</a>
+                  <a href="#pipeline" className="hover:text-white transition">Fairness Diagnostics</a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-white transition">Security Audit</a>
+                  <a href="#jev" className="hover:text-white transition">JEV Consensus</a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-white transition">Ethics Statement</a>
+                  <a href="https://github.com/Goutam16-Withcode/Neurolytix-AI" target="_blank" rel="noreferrer" className="hover:text-white transition">Source & License</a>
                 </li>
               </ul>
             </div>

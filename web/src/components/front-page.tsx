@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 
 interface FrontPageProps {
-  onLaunchStudio: () => void;
+  onLaunchStudio: (initialTab?: string) => void;
   onTrySample: (sampleKey?: string) => void;
 }
 
@@ -43,7 +43,16 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
 
   const handlePromptSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onLaunchStudio();
+    const q = promptInput.toLowerCase();
+    const targetTab =
+      q.includes('train') || q.includes('model') || q.includes('automl') || q.includes('predict')
+        ? 'automl'
+        : q.includes('jev') || q.includes('decision') || q.includes('strategy')
+          ? 'jev'
+          : q.includes('eda') || q.includes('hist') || q.includes('corr')
+            ? 'eda'
+            : activePill;
+    onLaunchStudio(targetTab);
   };
 
   const sampleDatasets = [
@@ -51,17 +60,26 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
       id: 'ecommerce-churn',
       name: 'E-Commerce Churn',
       type: 'Tabular ML',
-      rows: '700 rows',
+      rows: '2,400 rows',
       desc: 'Predict customer churn risk from activity, tenure & spend.',
       color: 'from-blue-500/20 to-cyan-500/10',
       border: 'border-blue-500/30'
     },
     {
+      id: 'medical-risk',
+      name: 'Cardiovascular Risk',
+      type: 'Clinical ML',
+      rows: '1,600 rows',
+      desc: 'Audit subgroup fairness and train classifiers on patient vitals.',
+      color: 'from-rose-500/20 to-orange-500/10',
+      border: 'border-rose-500/30'
+    },
+    {
       id: 'saas-revenue',
       name: 'SaaS Monthly ARR',
       type: 'Time-Series',
-      rows: '24 months',
-      desc: 'Forecast monthly recurring revenue trends using Prophet.',
+      rows: '360 days',
+      desc: 'Forecast daily ARR trends using causal autoregressive lag models.',
       color: 'from-indigo-500/20 to-purple-500/10',
       border: 'border-indigo-500/30'
     },
@@ -70,7 +88,7 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
       name: 'Customer Support NLP',
       type: 'NLP Text',
       rows: '1,200 tickets',
-      desc: 'Categorize sentiment, urgency and root causes automatically.',
+      desc: 'Classify urgency and extract TF-IDF keywords automatically.',
       color: 'from-emerald-500/20 to-teal-500/10',
       border: 'border-emerald-500/30'
     }
@@ -78,24 +96,24 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
 
   const platformFeatureStats = [
     {
-      value: "< 10ms",
+      value: "< 15ms",
       label: "Live Inference",
-      description: "Sub-10ms real-time REST prediction engine deployed on FastAPI with live interactive parameter simulator."
+      description: "Real-time REST prediction engine served from the trained scikit-learn / LightGBM / XGBoost Champion pipeline."
     },
     {
-      value: "94.8%",
-      label: "Tournament Champion",
-      description: "CatBoost & LightGBM multi-model validation accuracy achieved on Tabular benchmarks (CV removed)."
+      value: "4 Suites",
+      label: "Real AutoML Engine",
+      description: "LightGBM, XGBoost, HistGradientBoosting, Random Forest, Time-Series Lags & TF-IDF NLP trained live on your schema."
     },
     {
       value: "100%",
-      label: "Grounded Citations",
-      description: "Protected by JEV multi-agent factual verifier shield. Zero hallucinations allowed into executive decisions."
+      label: "Grounded Evidence",
+      description: "Protected by the JEV multi-agent verifier auditing dataset correlations, completeness & trained feature weights."
     },
     {
-      value: "6+ Models",
-      label: "Multi-Data Algorithms",
-      description: "CatBoost, LightGBM, XGBoost, Prophet Time-Series & NLP Text Classifiers tailored by feature data types."
+      value: "6 Phases",
+      label: "End-to-End Lifecycle",
+      description: "Ingestion & Auto-Clean, Dynamic EDA, Fairness Audit, AutoML Tournament, JEV Decision Room & PDF/MD Exports."
     }
   ];
 
@@ -119,7 +137,7 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
         {/* Subtle Top Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-300 text-xs font-semibold backdrop-blur-md mb-6 animate-in fade-in slide-in-from-top-2">
           <Sparkles className="h-3.5 w-3.5 text-blue-400" />
-          <span>Autonomous Data Science Studio v2.0 • Live FastAPI Engine</span>
+          <span>Autonomous Data Science Studio v3.0 • Real LightGBM, XGBoost &amp; JEV Engine</span>
         </div>
 
         {/* Main Hero Headline (Matches Screenshot) */}
@@ -218,7 +236,7 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {sampleDatasets.map((ds) => (
               <div
                 key={ds.id}
@@ -257,16 +275,16 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
               <div className="h-3 w-3 rounded-full bg-amber-500/80" />
               <div className="h-3 w-3 rounded-full bg-emerald-500/80" />
               <span className="ml-2 text-xs font-mono text-slate-400 font-semibold">
-                Neurolytix Autonomous Studio • customer_churn.csv (700 rows)
+                Neurolytix Autonomous Studio • Customer Retention (2,400 rows)
               </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-mono font-bold flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Live Engine Active
+                Live Engine Ready
               </span>
               <button
-                onClick={onLaunchStudio}
+                onClick={() => onLaunchStudio()}
                 className="px-3 py-1 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 cursor-pointer transition flex items-center gap-1"
               >
                 <span>Launch Live</span>
@@ -312,16 +330,16 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
               </div>
               <div className="space-y-1.5 font-mono text-xs">
                 <div className="p-2 rounded-lg bg-blue-600/15 border border-blue-500/30 flex items-center justify-between text-white">
-                  <span className="font-bold">🥇 CatBoost Classifier</span>
-                  <span className="text-emerald-400 font-bold">94.8% ROC-AUC</span>
+                  <span className="font-bold">🥇 XGBoost / LightGBM</span>
+                  <span className="text-emerald-400 font-bold">Real CV AUC</span>
                 </div>
                 <div className="p-2 rounded-lg bg-white/5 border border-white/5 flex items-center justify-between text-slate-400">
-                  <span>🥈 LightGBM</span>
-                  <span className="text-slate-300">93.1% ROC-AUC</span>
+                  <span>🥈 HistGradientBoosting</span>
+                  <span className="text-slate-300">Tabular Fit</span>
                 </div>
                 <div className="p-2 rounded-lg bg-white/5 border border-white/5 flex items-center justify-between text-slate-400">
-                  <span>🥉 Prophet Time-Series</span>
-                  <span className="text-slate-300">9.4% MAPE</span>
+                  <span>🥉 Ridge Lag / TF-IDF</span>
+                  <span className="text-slate-300">TS &amp; NLP</span>
                 </div>
               </div>
             </div>
@@ -358,7 +376,7 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
             </div>
             <h3 className="text-sm font-bold text-white font-outfit">Dynamic Visual EDA</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Auto-infers types: Histograms, Box plots, Correlation heatmaps, Time-Series trends, and NLP keyword frequencies. Computer Vision (CV) completely removed for speed and clarity.
+              Auto-infers numeric, categorical, temporal, and NLP types with interactive Histograms, Box plots, Pearson correlation heatmaps, Time-Series trends, and keyword frequencies.
             </p>
           </div>
 
@@ -366,9 +384,9 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
             <div className="h-8 w-8 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center">
               <Rocket className="h-4 w-4" />
             </div>
-            <h3 className="text-sm font-bold text-white font-outfit">Multi-Model & Deployment</h3>
+            <h3 className="text-sm font-bold text-white font-outfit">Multi-Model &amp; Deployment</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Train CatBoost, LightGBM, XGBoost, Prophet, and NLP classifiers. Deploy with sub-10ms real-time inference simulators and ready cURL endpoints.
+              Train real LightGBM, XGBoost, HistGradientBoosting, Random Forest, Time-Series Lag, and TF-IDF NLP models with schema-synced live REST inference.
             </p>
           </div>
 
@@ -408,7 +426,7 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
               Launch Instant Demo
             </button>
             <button
-              onClick={onLaunchStudio}
+              onClick={() => onLaunchStudio()}
               className="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-xs border border-white/15 transition cursor-pointer"
             >
               Enter Dashboard
@@ -420,7 +438,7 @@ export function FrontPage({ onLaunchStudio, onTrySample }: FrontPageProps) {
       {/* Aceternity Simple Footer with Four Grids (Matches Image 1, replaces old footer) */}
       <SimpleFooterWithFourGrids
         onOpenAuth={(mode) => openAuthModal(mode || 'login')}
-        onLaunchStudio={onLaunchStudio}
+        onLaunchStudio={() => onLaunchStudio()}
       />
     </div>
   );

@@ -66,7 +66,7 @@ export function NavbarDarkShadow({
         },
         {
           title: 'Multi-Model AutoML & Deploy',
-          description: 'CatBoost, LightGBM, XGBoost, Prophet & NLP with live inference simulator.',
+          description: 'LightGBM, XGBoost, HistGBR, Time-Series Lags & TF-IDF NLP with live inference.',
           icon: Cpu,
           tag: 'Sub-10ms',
           link: '#automl',
@@ -75,15 +75,15 @@ export function NavbarDarkShadow({
           title: 'Agentic RAG & JEV Engine',
           description: 'Multi-agent deliberation: Proposers ➔ Verifier Shield ➔ JEV Verdict.',
           icon: Scale,
-          tag: 'JEV v2',
+          tag: 'JEV v3',
           link: '#jev',
         },
         {
-          title: 'Executive Dossier Reports',
-          description: 'Auto-compiled executive briefings with print & PDF export readiness.',
+          title: 'Fairness & Executive Dossiers',
+          description: 'Group parity audits, statistical tests, and print/PDF briefing export.',
           icon: FileText,
           tag: 'Export',
-          link: '#reports',
+          link: '#pricing',
         },
       ],
     },
@@ -100,7 +100,7 @@ export function NavbarDarkShadow({
       link: '#jev',
     },
     {
-      name: 'Enterprise',
+      name: 'Quick Start',
       link: '#pricing',
     },
   ];
@@ -171,7 +171,7 @@ export function NavbarDarkShadow({
                   >
                     <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 px-3 py-1 font-semibold border-b border-white/10 mb-2 flex items-center justify-between">
                       <span>Autonomous Platform Suite</span>
-                      <span className="text-blue-400">v2.0 Active</span>
+                      <span className="text-blue-400">v3.0 Live</span>
                     </div>
 
                     <div className="space-y-1">

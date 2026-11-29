@@ -72,8 +72,9 @@ function StudioApp() {
     return (
       <>
         <FrontPage
-          onLaunchStudio={() => {
+          onLaunchStudio={(initialTab) => {
             if (!user) loginAsGuest();
+            if (initialTab) setActiveTab(initialTab);
             setCurrentView('studio');
           }}
           onTrySample={(sampleKey) => void handleTrySample(sampleKey)}
