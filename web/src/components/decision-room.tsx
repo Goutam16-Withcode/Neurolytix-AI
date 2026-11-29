@@ -18,16 +18,18 @@ import { api } from '@/lib/api';
 interface DecisionRoomProps {
   dataset: DatasetInfo;
   initialResult: JEVDecisionResult;
+  onDecisionUpdated?: (result: JEVDecisionResult) => void;
   onNextStep?: () => void;
 }
 
-export const PRESET_DILEMMAS = [
-  "What is the single highest-impact strategy to cut customer churn by at least 25% over the next 60 days?",
-  "Which pricing or contract structure yields the lowest risk of revenue attrition?",
-  "Is there any demographic or payment method bias present in our retention funnel?",
-];
+export function DecisionRoom({ dataset, initialResult, onDecisionUpdated, onNextStep }: DecisionRoomProps) {
+  const targetName = dataset.suggestedTarget || 'target';
+  const presetDilemmas = [
+    `What is the highest-impact operational lever to optimize ${targetName} across ${dataset.name}?`,
+    `Are there any missing-data risks or subgroup biases affecting ${targetName}?`,
+    `How should we deploy the champion model for real-time ${targetName} scoring?`,
+  ];
 
-export function DecisionRoom({ dataset, initialResult, onNextStep }: DecisionRoomProps) {
   const [query, setQuery] = useState(initialResult.query);
   const [isDeliberating, setIsDeliberating] = useState(false);
   const [activeStep, setActiveStep] = useState<number>(4);
@@ -38,13 +40,14 @@ export function DecisionRoom({ dataset, initialResult, onNextStep }: DecisionRoo
     setIsDeliberating(true);
     setActiveStep(1);
 
-    const stepTimer1 = setTimeout(() => setActiveStep(2), 500);
-    const stepTimer2 = setTimeout(() => setActiveStep(3), 1000);
+    const stepTimer1 = setTimeout(() => setActiveStep(2), 450);
+    const stepTimer2 = setTimeout(() => setActiveStep(3), 900);
 
     try {
       const realResult = await api.runJEV(questionText);
       setActiveStep(4);
       setDecision(realResult);
+      onDecisionUpdated?.(realResult);
     } catch (err) {
       console.error(err);
       setActiveStep(4);
@@ -123,7 +126,7 @@ export function DecisionRoom({ dataset, initialResult, onNextStep }: DecisionRoo
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-slate-400 font-medium">Quick Dilemmas:</span>
-            {PRESET_DILEMMAS.map((preset, idx) => (
+            {presetDilemmas.map((preset, idx) => (
               <button
                 key={idx}
                 onClick={() => runDeliberation(preset)}

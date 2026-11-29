@@ -6,15 +6,15 @@ Featuring a modern **Aceternity UI-inspired light theme** on **Next.js**, it tra
 
 ---
 
-## 🚀 Key Features
+## 🚀 Key Features (v3.0)
 
-* **⚖️ Agentic RAG & JEV Decision Room**: Multi-agent consensus engine (Proposers ➔ Verifier ➔ JEV Judge) that audits tabular facts, eliminates hallucinations, and delivers verified business action plans.
-* **🤖 1-Click AutoML Tournament**: Automated tournament between CatBoost, LightGBM, XGBoost, and Random Forest with live progress and ROC-AUC leaderboards.
-* **✨ Aceternity UI Light Theme**: Radiant pastel Aurora glows, Bento Grid layouts, shimmer badges, and translucent frosted glass cards.
-* **👥 Everyday User Friendly**: 1-click sample datasets, plain-English insight translations, and a "Pro Mode" toggle for deep SHAP / hyperparameter tuning.
-* **💬 AI Copilot Drawer**: Natural language conversational assistant grounded directly in the dataset.
-* **📊 Comprehensive Health & Quality Scan**: Automated missing value imputation, outlier spotter (Isolation Forest), and fairness auditing.
-* **📝 Boardroom PDF Dossiers**: One-click executive report compilation.
+* **🤖 Real Multi-Algorithm AutoML Tournament**: Trains actual `LightGBM`, `XGBoost`, `HistGradientBoosting`, `RandomForest`, Time-Series causal lag models, and `TF-IDF` NLP pipelines on your active dataset — auto-detecting classification vs. regression, computing real ROC-AUC / F1 / R² / Confusion Matrices / Feature Importances, and persisting the winning Champion pipeline.
+* **⚡ Schema-Synced Live Inference & Code Export**: Auto-generates interactive feature sliders/selectors from the active dataset's columns, scores predictions in real time via `POST /api/model/predict`, and exports ready-to-run Python REST snippets.
+* **⚖️ Grounded Agentic RAG & JEV Decision Room**: `JEVDecisionEngine` retrieves real numerical correlations, completeness stats, and trained Champion feature drivers before running multi-agent consensus (`Aria`, `Marcus`, `Chloe` ➔ Fact Verifier ➔ JEV Verdict).
+* **🛡️ Subgroup Fairness & Welch's T-Test Diagnostics**: Real subgroup target disparity audits (`GET /api/diagnostics/fairness`) and `scipy.stats.ttest_ind` hypothesis testing (`POST /api/statistics/test`).
+* **🧹 Real 1-Click Auto-Clean & Export**: Drops duplicates, imputes median/mode nulls, caps IQR outliers (`POST /api/clean`), and exports cleaned CSVs (`GET /api/dataset/download`).
+* **📝 Multi-Format Executive Dossiers**: Printable PDF (`@media print`), Markdown (`.md`), and JSON bundle exports synced with live trained models and JEV decisions.
+* **⌨️ Pro Navigation & `⌘K` Quick Palette**: Phase completion badges (`✓`), synchronized benchmark dataset switcher, and keyboard-first `Ctrl/Cmd + K` studio jumping.
 
 ---
 

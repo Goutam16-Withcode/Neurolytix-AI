@@ -90,3 +90,24 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #3B82F6;
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .report-dossier {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .report-dossier * {
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+  }
+}

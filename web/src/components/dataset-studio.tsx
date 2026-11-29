@@ -1,26 +1,18 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import { 
-  Database, 
-  UploadCloud, 
-  FileSpreadsheet, 
-  CheckCircle2, 
-  AlertCircle, 
-  Sparkles, 
-  Filter, 
-  Download,
-  Table,
-  RotateCw,
-  FileCheck,
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
   ArrowRight,
-  Hash,
-  PieChart,
-  Clock,
-  MessageSquare
+  CheckCircle2,
+  Download,
+  RotateCw,
+  Search,
+  Sparkles,
+  Table,
+  UploadCloud,
 } from 'lucide-react';
 import { DatasetInfo } from '@/types';
-import { SAMPLE_DATASETS } from '@/lib/sample-data';
 import { api } from '@/lib/api';
 
 interface DatasetStudioProps {
@@ -29,10 +21,20 @@ interface DatasetStudioProps {
   onNextStep?: () => void;
 }
 
+const BENCHMARK_BUTTONS = [
+  { id: 'ecommerce-churn', label: 'Customer Churn (Tabular)' },
+  { id: 'medical-risk', label: 'Cardiovascular Risk (Clinical)' },
+  { id: 'saas-revenue', label: 'SaaS Monthly ARR (Time-Series)' },
+  { id: 'support-tickets', label: 'Support Tickets (NLP)' },
+];
+
 export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetStudioProps) {
   const [cleaned, setCleaned] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
+  const [switching, setSwitching] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [colSearch, setColSearch] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -46,24 +48,46 @@ export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetS
       const newDataset = await api.uploadFile(file);
       onSelectDataset(newDataset);
       setCleaned(false);
-    } catch (err: any) {
-      console.error(err);
-      setUploadError(err.message || 'Upload failed. Ensure FastAPI backend is running on port 8000.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Upload failed. Ensure FastAPI backend is running on port 8000.';
+      setUploadError(message);
     } finally {
       setUploading(false);
     }
   };
 
+  const handleSwitchBenchmark = async (id: string) => {
+    setSwitching(id);
+    setUploadError(null);
+    try {
+      const ds = await api.switchSample(id);
+      onSelectDataset(ds);
+      setCleaned(false);
+    } finally {
+      setSwitching(null);
+    }
+  };
+
   const handleAutoClean = async () => {
+    setCleaning(true);
     try {
       const cleanedDataset = await api.cleanDataset();
       onSelectDataset(cleanedDataset);
       setCleaned(true);
-    } catch (err) {
-      console.error(err);
+    } catch {
       setCleaned(true);
+    } finally {
+      setCleaning(false);
     }
   };
+
+  const filteredCols = useMemo(() => {
+    const q = colSearch.trim().toLowerCase();
+    if (!q) return dataset.columnList || [];
+    return (dataset.columnList || []).filter(
+      (c) => c.name.toLowerCase().includes(q) || c.type.toLowerCase().includes(q)
+    );
+  }, [dataset.columnList, colSearch]);
 
   return (
     <div className="space-y-6">
@@ -75,20 +99,28 @@ export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetS
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/30 text-[11px] font-bold text-blue-400">
-                Phase 1: Ingest & Health Scanner
+                Phase 1: Ingest &amp; Health Scanner
               </span>
               <span className="text-xs text-slate-400">•</span>
               <span className="text-xs text-slate-400 font-mono">Multi-Format Parser</span>
             </div>
             <h1 className="text-2xl font-black font-outfit text-white tracking-tight">
-              Dataset Ingestion & Auto-Type Inference
+              Dataset Ingestion &amp; Auto-Type Inference
             </h1>
             <p className="text-xs text-slate-400 max-w-2xl mt-1 leading-relaxed">
-              Drop any CSV, Excel, Parquet, or JSON file. The backend automatically categorizes every feature into <strong>Numeric, Categorical, Temporal Time-Series, and NLP Text</strong>.
+              Drop any CSV, Excel, Parquet, or JSON file. The FastAPI engine automatically infers{' '}
+              <strong>Numeric, Categorical, Temporal Time-Series, and NLP Text</strong> schemas.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 self-start md:self-auto">
+          <div className="flex items-center gap-2.5 self-start md:self-auto">
+            <a
+              href={api.getDownloadCsvUrl()}
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold transition"
+            >
+              <Download className="h-3.5 w-3.5 text-blue-400" />
+              <span>Export CSV</span>
+            </a>
             {onNextStep && (
               <button
                 onClick={onNextStep}
@@ -101,23 +133,21 @@ export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetS
           </div>
         </div>
 
-        {/* Benchmark Switcher */}
-        <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-400 font-medium">Or load benchmark:</span>
-          {Object.values(SAMPLE_DATASETS).map((s) => (
+        {/* Synchronized Benchmark Switcher */}
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-xs relative z-10">
+          <span className="text-slate-400 font-medium">Switch synced benchmark:</span>
+          {BENCHMARK_BUTTONS.map((b) => (
             <button
-              key={s.id}
-              onClick={() => {
-                onSelectDataset(s);
-                setCleaned(false);
-              }}
+              key={b.id}
+              onClick={() => void handleSwitchBenchmark(b.id)}
+              disabled={switching === b.id}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
-                dataset.id === s.id
+                dataset.id === b.id
                   ? 'bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-600/30'
                   : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
               }`}
             >
-              {s.name.split('.')[0]}
+              {switching === b.id ? 'Loading...' : b.label}
             </button>
           ))}
         </div>
@@ -137,7 +167,7 @@ export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetS
           {uploading ? (
             <div className="flex flex-col items-center">
               <RotateCw className="h-8 w-8 text-blue-400 animate-spin mb-2" />
-              <p className="text-xs font-bold text-white">Uploading & parsing via FastAPI backend...</p>
+              <p className="text-xs font-bold text-white">Uploading &amp; parsing via FastAPI backend...</p>
             </div>
           ) : (
             <>
@@ -146,7 +176,7 @@ export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetS
                 Drop your dataset here or browse files (CSV, Excel, Parquet, or JSON)
               </p>
               <p className="text-[11px] text-slate-500 mt-1 font-mono">
-                Streaming to POST http://localhost:8000/api/upload
+                Active: {dataset.name} • Suggested Target: {dataset.suggestedTarget} ({dataset.suggestedTask})
               </p>
             </>
           )}
@@ -160,15 +190,26 @@ export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetS
         )}
       </div>
 
+      {/* Cleaning Summary Toast Banner */}
+      {dataset.cleaningSummary && (
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex flex-wrap items-center justify-between gap-2 font-mono">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <span>
+              Auto-Clean Complete: imputed {dataset.cleaningSummary.imputedCells} missing cells, dropped{' '}
+              {dataset.cleaningSummary.droppedDuplicates} duplicates, capped {dataset.cleaningSummary.cappedOutliers} IQR outliers.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Dataset Health & Inferred Types Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl bg-[#090D1A]/90 border border-white/10 shadow-lg">
           <p className="text-xs font-medium text-slate-400">Integrity Health</p>
-          <p className="text-2xl font-extrabold text-blue-400 font-outfit mt-1">
-            {cleaned ? 99 : dataset.healthScore}%
-          </p>
+          <p className="text-2xl font-extrabold text-blue-400 font-outfit mt-1">{dataset.healthScore}%</p>
           <p className="text-[11px] text-slate-500 mt-1">
-            {cleaned ? 'All missing values resolved' : `${dataset.missingCells} missing values`}
+            {dataset.missingCells === 0 ? 'Zero missing cells' : `${dataset.missingCells} missing cells`}
           </p>
         </div>
 
@@ -182,27 +223,30 @@ export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetS
 
         <div className="p-4 rounded-xl bg-[#090D1A]/90 border border-white/10 shadow-lg">
           <p className="text-xs font-medium text-slate-400">Anomalies Detected</p>
-          <p className="text-2xl font-extrabold text-rose-400 font-outfit mt-1">
-            {cleaned ? 0 : dataset.anomalyCount}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">Outliers isolated</p>
+          <p className="text-2xl font-extrabold text-rose-400 font-outfit mt-1">{dataset.anomalyCount}</p>
+          <p className="text-[11px] text-slate-500 mt-1">IQR outliers isolated</p>
         </div>
 
         <div className="p-4 rounded-xl bg-[#090D1A]/90 border border-white/10 shadow-lg flex flex-col justify-between">
-          <p className="text-xs font-medium text-slate-400">Auto-Clean & Impute</p>
+          <p className="text-xs font-medium text-slate-400">Auto-Clean &amp; Impute</p>
           <button
-            onClick={handleAutoClean}
-            disabled={cleaned}
+            onClick={() => void handleAutoClean()}
+            disabled={cleaning}
             className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
               cleaned
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-default'
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                 : 'bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/30'
             }`}
           >
-            {cleaned ? (
+            {cleaning ? (
+              <>
+                <RotateCw className="h-4 w-4 animate-spin" />
+                <span>Cleaning...</span>
+              </>
+            ) : cleaned ? (
               <>
                 <CheckCircle2 className="h-4 w-4" />
-                <span>Cleaned ✓</span>
+                <span>Re-Run Clean ✓</span>
               </>
             ) : (
               <>
@@ -211,6 +255,50 @@ export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetS
               </>
             )}
           </button>
+        </div>
+      </div>
+
+      {/* Column Schema Profiler */}
+      <div className="rounded-2xl bg-[#090D1A]/90 border border-white/10 p-5 shadow-xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 className="text-sm font-bold text-white font-outfit">
+            Inferred Feature Schema ({filteredCols.length}/{dataset.columnList?.length || 0})
+          </h3>
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+            <input
+              type="text"
+              value={colSearch}
+              onChange={(e) => setColSearch(e.target.value)}
+              placeholder="Filter column or type..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#05070F] border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {filteredCols.map((col) => (
+            <div
+              key={col.name}
+              className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-white truncate">{col.name}</span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/20">
+                  {col.type}
+                </span>
+              </div>
+              <div className="flex justify-between text-[11px] text-slate-400 font-mono">
+                <span>unique: {col.uniqueCount}</span>
+                <span className={col.missingCount > 0 ? 'text-amber-400' : ''}>nulls: {col.missingCount}</span>
+              </div>
+              {col.mean !== undefined && (
+                <div className="text-[10.5px] text-slate-500 font-mono">
+                  mean {col.mean} • range [{col.min}, {col.max}]
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       </div>
 
@@ -243,7 +331,7 @@ export function DatasetStudio({ dataset, onSelectDataset, onNextStep }: DatasetS
                 <tr key={idx} className="hover:bg-white/5 transition">
                   {dataset.columnList?.map((col) => (
                     <td key={col.name} className="py-2.5 px-3 whitespace-nowrap">
-                      {row[col.name] !== undefined ? String(row[col.name]) : '-'}
+                      {row[col.name] !== undefined && row[col.name] !== null ? String(row[col.name]) : 'NaN'}
                     </td>
                   ))}
                 </tr>

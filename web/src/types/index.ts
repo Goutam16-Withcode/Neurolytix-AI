@@ -2,24 +2,33 @@ export type DatasetType = 'tabular' | 'timeseries' | 'multimodal';
 
 export interface DatasetColumn {
   name: string;
-  type: 'numeric' | 'categorical' | 'datetime' | 'text';
+  type: 'numeric' | 'categorical' | 'datetime' | 'timeseries' | 'text';
   missingCount: number;
   uniqueCount: number;
   mean?: number;
+  std?: number;
   min?: number;
   max?: number;
+  median?: number;
   sampleValues: (string | number)[];
 }
 
 export interface DatasetInfo {
   id: string;
   name: string;
+  filename?: string;
   rows: number;
   columns: number;
   sizeKb: number;
   healthScore: number;
   anomalyCount: number;
   missingCells: number;
+  duplicateRows?: number;
+  cleaningSummary?: {
+    imputedCells: number;
+    droppedDuplicates: number;
+    cappedOutliers: number;
+  };
   columnList: DatasetColumn[];
   previewRows: Record<string, any>[];
   suggestedTarget?: string;
@@ -33,10 +42,15 @@ export interface AutoMLModel {
   task: 'classification' | 'regression';
   metricName: string;
   metricValue: number;
+  accuracy?: number;
+  f1Score?: number;
+  rmse?: number;
+  mae?: number;
   trainTimeSeconds: number;
   status: 'trained' | 'training' | 'queued' | 'failed';
   isChampion?: boolean;
   featureImportance: { feature: string; weight: number }[];
+  confusionMatrix?: { tp: number; fp: number; fn: number; tn: number } | null;
 }
 
 export interface AgentProposal {
@@ -71,4 +85,16 @@ export interface JEVDecisionResult {
     confidencePct: number;
     executiveRationale: string;
   };
+}
+
+export interface FairnessAudit {
+  target: string;
+  task: string;
+  overallFairnessScore: number;
+  groups: {
+    column: string;
+    metricLabel: string;
+    disparityPct: number;
+    subgroups: { group: string; count: number; targetRate: number }[];
+  }[];
 }

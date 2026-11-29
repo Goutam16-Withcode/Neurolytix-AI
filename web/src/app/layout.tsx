@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const outfit = Outfit({
+const outfit = localFont({
+  src: "./fonts/outfit.woff2",
   variable: "--font-outfit",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: "400 900",
+  display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const jakarta = localFont({
+  src: "./fonts/jakarta.woff2",
   variable: "--font-jakarta",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: "300 700",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Neurolytix AI — Autonomous Data Science, EDA & Decision Intelligence",
-  description: "Webflow-inspired Autonomous Data Science Studio: Ingestion, Automated EDA by Data Type, Multi-Algorithm Modeling, Deployment & Agentic RAG.",
+  title: "Neurolytix AI — Autonomous Data Science, AutoML & Decision Intelligence",
+  description:
+    "End-to-End Autonomous Data Science Studio: Multi-format Ingestion, Dynamic EDA, Real AutoML Tournament, Live Inference & Agentic RAG JEV Consensus.",
 };
 
 export default function RootLayout({

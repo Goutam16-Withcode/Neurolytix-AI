@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Bot, 
   Send, 
@@ -39,6 +39,17 @@ export function AICopilotDrawer({ isOpen, onClose, dataset }: AICopilotDrawerPro
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+
+  useEffect(() => {
+    setMessages([
+      {
+        id: `welcome-${dataset.id}`,
+        sender: 'ai',
+        text: `Connected to ${dataset.name} (${dataset.rows?.toLocaleString()} records, target '${dataset.suggestedTarget || 'auto'}'). Ask me about feature drivers, trained model metrics, missing values, or JEV strategy.`,
+        citation: `Active Session: ${dataset.columns} columns • Health ${dataset.healthScore}%`,
+      },
+    ]);
+  }, [dataset.id, dataset.name, dataset.rows, dataset.columns, dataset.healthScore, dataset.suggestedTarget]);
 
   if (!isOpen) return null;
 
@@ -84,9 +95,9 @@ export function AICopilotDrawer({ isOpen, onClose, dataset }: AICopilotDrawerPro
   };
 
   const suggestions = [
-    "What is the top driver of customer churn?",
-    "Which model has the highest prediction accuracy?",
-    "Are there any outliers in monthly spend?",
+    `What drives ${dataset.suggestedTarget || 'the target'} in ${dataset.name}?`,
+    'Which trained model is currently the champion?',
+    'Summarize missing cells and dataset health.',
   ];
 
   return (

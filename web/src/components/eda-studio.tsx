@@ -259,7 +259,7 @@ export function EDAStudio({ dataset, onNextStep }: EDAStudioProps) {
               <thead>
                 <tr>
                   <th className="p-2 text-left text-slate-400 font-bold">Features</th>
-                  {edaData?.correlationMatrix?.columns?.map((c) => (
+                  {edaData?.correlation?.columns?.map((c) => (
                     <th key={c} className="p-2 text-slate-300 font-bold whitespace-nowrap">
                       {c}
                     </th>
@@ -267,13 +267,13 @@ export function EDAStudio({ dataset, onNextStep }: EDAStudioProps) {
                 </tr>
               </thead>
               <tbody>
-                {edaData?.correlationMatrix?.columns?.map((rowCol, rIdx) => (
+                {edaData?.correlation?.columns?.map((rowCol, rIdx) => (
                   <tr key={rowCol}>
                     <td className="p-2 text-left font-bold text-slate-300 whitespace-nowrap border-r border-white/10">
                       {rowCol}
                     </td>
-                    {edaData?.correlationMatrix?.columns?.map((colCol, cIdx) => {
-                      const val = edaData.correlationMatrix.values[rIdx]?.[cIdx] ?? (rIdx === cIdx ? 1 : 0.35);
+                    {edaData?.correlation?.columns?.map((colCol, cIdx) => {
+                      const val = edaData.correlation.values[rIdx]?.[cIdx] ?? (rIdx === cIdx ? 1 : 0);
                       const isHigh = Math.abs(val) > 0.6;
                       const isSelf = rIdx === cIdx;
                       return (
@@ -281,10 +281,10 @@ export function EDAStudio({ dataset, onNextStep }: EDAStudioProps) {
                           key={colCol}
                           className="p-2.5"
                           style={{
-                            backgroundColor: isSelf 
-                              ? 'rgba(37, 99, 235, 0.4)' 
-                              : val > 0 
-                              ? `rgba(37, 99, 235, ${Math.abs(val) * 0.7})` 
+                            backgroundColor: isSelf
+                              ? 'rgba(37, 99, 235, 0.4)'
+                              : val > 0
+                              ? `rgba(37, 99, 235, ${Math.abs(val) * 0.7})`
                               : `rgba(244, 63, 94, ${Math.abs(val) * 0.7})`
                           }}
                         >
@@ -318,11 +318,11 @@ export function EDAStudio({ dataset, onNextStep }: EDAStudioProps) {
               <div key={cat.column} className="p-4 rounded-xl bg-white/[0.03] border border-white/5 space-y-3">
                 <div className="flex justify-between items-center text-xs font-bold">
                   <span className="text-white font-mono">{cat.column}</span>
-                  <span className="text-slate-400 font-mono">{cat.distinctCount} unique classes</span>
+                  <span className="text-slate-400 font-mono">{cat.totalCategories} unique classes</span>
                 </div>
 
                 <div className="space-y-2">
-                  {cat.distribution.map((item) => (
+                  {cat.frequencies.map((item) => (
                     <div key={item.label} className="space-y-1">
                       <div className="flex justify-between text-[11px]">
                         <span className="text-slate-300 font-medium">{item.label}</span>
@@ -349,15 +349,16 @@ export function EDAStudio({ dataset, onNextStep }: EDAStudioProps) {
           <div>
             <h3 className="text-sm font-bold text-white font-outfit flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-blue-400" />
-              <span>Temporal Trends & Seasonality: <span className="text-blue-400">{edaData?.timeSeriesChart?.dateColumn}</span></span>
+              <span>Temporal Trends & Seasonality: <span className="text-blue-400">{edaData?.timeseriesCharts?.[0]?.timeColumn || 'timeline'}</span></span>
             </h3>
-            <p className="text-xs text-slate-400">Aggregated trajectory over time across the target metric</p>
+            <p className="text-xs text-slate-400">Aggregated trajectory over time across {edaData?.timeseriesCharts?.[0]?.valueColumn || 'primary metric'}</p>
           </div>
 
           <div className="h-56 flex items-end gap-2 pt-6 pb-2 px-4 bg-[#05070F] rounded-xl border border-white/5">
-            {edaData?.timeSeriesChart?.points?.map((pt, idx) => {
-              const maxVal = Math.max(...edaData.timeSeriesChart.points.map((p) => p.value));
-              const heightPct = Math.round((pt.value / maxVal) * 100);
+            {edaData?.timeseriesCharts?.[0]?.points?.map((pt, idx) => {
+              const pts = edaData.timeseriesCharts[0].points;
+              const maxVal = Math.max(...pts.map((p) => p.value)) || 1;
+              const heightPct = Math.max(6, Math.round((pt.value / maxVal) * 100));
               return (
                 <div key={idx} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
                   <span className="text-[10px] font-bold text-blue-300 opacity-0 group-hover:opacity-100 transition">
@@ -368,7 +369,7 @@ export function EDAStudio({ dataset, onNextStep }: EDAStudioProps) {
                     style={{ height: `${heightPct}%` }}
                   />
                   <span className="text-[9px] text-slate-500 truncate max-w-full font-mono">
-                    {pt.date.split('-')[1]}
+                    {pt.time}
                   </span>
                 </div>
               );
@@ -389,18 +390,18 @@ export function EDAStudio({ dataset, onNextStep }: EDAStudioProps) {
           </div>
 
           <div className="flex flex-wrap gap-2.5 p-5 bg-[#05070F] rounded-xl border border-white/5">
-            {edaData?.nlpWordCloud?.map((word, idx) => (
+            {edaData?.textCharts?.[0]?.topKeywords?.map((word, idx) => (
               <span
-                key={word.term}
+                key={word.word}
                 className="px-3.5 py-1.5 rounded-full border text-xs font-mono font-bold transition hover:scale-110 cursor-pointer"
                 style={{
                   backgroundColor: idx % 2 === 0 ? 'rgba(37, 99, 235, 0.15)' : 'rgba(56, 189, 248, 0.15)',
                   borderColor: idx % 2 === 0 ? 'rgba(37, 99, 235, 0.3)' : 'rgba(56, 189, 248, 0.3)',
                   color: idx % 2 === 0 ? '#93C5FD' : '#7DD3FC',
-                  fontSize: `${Math.max(11, Math.min(16, 10 + word.weight * 0.15))}px`
+                  fontSize: `${Math.max(11, Math.min(16, 10 + word.frequency * 0.02))}px`
                 }}
               >
-                {word.term} <span className="opacity-60 text-[10px]">({word.weight})</span>
+                {word.word} <span className="opacity-60 text-[10px]">({word.frequency})</span>
               </span>
             ))}
           </div>

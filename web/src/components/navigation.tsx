@@ -21,8 +21,10 @@ import { HealthStatus } from '@/lib/api';
 interface NavigationProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  completedTabs?: string[];
   dataset: DatasetInfo | null;
   onOpenCopilot: () => void;
+  onOpenPalette?: () => void;
   backendHealth: HealthStatus;
   onBackToHome?: () => void;
 }
@@ -30,8 +32,10 @@ interface NavigationProps {
 export function Navigation({
   activeTab,
   setActiveTab,
+  completedTabs = [],
   dataset,
   onOpenCopilot,
+  onOpenPalette,
   backendHealth,
   onBackToHome,
 }: NavigationProps) {
@@ -85,6 +89,7 @@ export function Navigation({
           {steps.map((step) => {
             const Icon = step.icon;
             const isActive = activeTab === step.id;
+            const isDone = completedTabs.includes(step.id) && !isActive;
             return (
               <button
                 key={step.id}
@@ -95,8 +100,9 @@ export function Navigation({
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-white' : isDone ? 'text-emerald-400' : 'text-slate-400'}`} />
                 <span>{step.label}</span>
+                {isDone && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
               </button>
             );
           })}
@@ -108,9 +114,19 @@ export function Navigation({
           {dataset && (
             <div className="hidden xl:flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-slate-300 font-mono">
               <span className="h-2 w-2 rounded-full bg-blue-400" />
-              <span className="truncate max-w-[110px]">{dataset.filename}</span>
+              <span className="truncate max-w-[110px]">{dataset.name || dataset.filename}</span>
               <span className="text-slate-500">({dataset.rows}r)</span>
             </div>
+          )}
+
+          {onOpenPalette && (
+            <button
+              onClick={onOpenPalette}
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-slate-300 transition cursor-pointer"
+              title="Quick Studio Command Palette (Ctrl/Cmd + K)"
+            >
+              ⌘K
+            </button>
           )}
 
           {/* Backend Status Badge */}
