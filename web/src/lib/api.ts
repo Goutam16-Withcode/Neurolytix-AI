@@ -1,7 +1,22 @@
 import { DatasetInfo, AutoMLModel, JEVDecisionResult, FairnessAudit } from '@/types';
 import { SAMPLE_DATASETS, SAMPLE_MODELS, SAMPLE_JEV_DECISION } from '@/lib/sample-data';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
+
+// Tracks whether the local FastAPI engine is reachable so offline Demo Mode
+// falls back cleanly without flooding browser DevTools with ERR_CONNECTION_REFUSED.
+let backendOnlineState: boolean | null = null;
+
+async function tryFetchJson<T>(url: string, init?: RequestInit): Promise<T | null> {
+  if (backendOnlineState === false) return null;
+  try {
+    const res = await fetch(url, init);
+    if (res.ok) return (await res.json()) as T;
+  } catch {
+    // Fallback dataset/models handle offline mode without noisy errors
+  }
+  return null;
+}
 
 export interface HealthStatus {
   online: boolean;
@@ -74,34 +89,33 @@ export const api = {
   async checkHealth(): Promise<HealthStatus> {
     const startTime = performance.now();
     try {
-      const res = await fetch(`${API_BASE_URL}/api/health`, {
+      const res = await fetch('/api/health', {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-        cache: 'no-store'
+        cache: 'no-store',
       });
       const latencyMs = Math.round(performance.now() - startTime);
-      if (!res.ok) return { online: false, latencyMs };
+      if (!res.ok) {
+        backendOnlineState = false;
+        return { online: false, latencyMs };
+      }
       const data = await res.json();
+      backendOnlineState = Boolean(data.online);
       return {
-        online: true,
-        datasetName: data.dataset_name,
+        online: Boolean(data.online),
+        datasetName: data.datasetName ?? data.dataset_name,
         rows: data.rows,
         columns: data.columns,
-        latencyMs
+        latencyMs: data.latencyMs ?? latencyMs,
       };
     } catch {
+      backendOnlineState = false;
       return { online: false, latencyMs: 0 };
     }
   },
 
   async getDataset(): Promise<DatasetInfo> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/dataset`, { cache: 'no-store' });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Backend unavailable, using fallback dataset', e);
-    }
-    return SAMPLE_DATASETS['ecommerce-churn'];
+    const data = await tryFetchJson<DatasetInfo>(`${API_BASE_URL}/api/dataset`, { cache: 'no-store' });
+    return data ?? SAMPLE_DATASETS['ecommerce-churn'];
   },
 
   async uploadFile(file: File): Promise<DatasetInfo> {
@@ -116,12 +130,8 @@ export const api = {
   },
 
   async getComprehensiveEDA(): Promise<ComprehensiveEDA> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/eda/all`, { cache: 'no-store' });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Comprehensive EDA fallback used', e);
-    }
+    const data = await tryFetchJson<ComprehensiveEDA>(`${API_BASE_URL}/api/eda/all`, { cache: 'no-store' });
+    if (data) return data;
 
     return {
       numericCharts: [
@@ -249,12 +259,10 @@ export const api = {
   },
 
   async getDataScientistPlan(): Promise<DataScientistPlan> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/scientist/recommendations`, { cache: 'no-store' });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Scientist plan fallback', e);
-    }
+    const data = await tryFetchJson<DataScientistPlan>(`${API_BASE_URL}/api/scientist/recommendations`, {
+      cache: 'no-store',
+    });
+    if (data) return data;
     return {
       datasetSummary: "2,400 records across 11 features (4 numeric, 4 categorical, 1 temporal, 1 NLP text).",
       recommendedProblemType: "Supervised Binary Classification (Churn Prevention)",
@@ -262,40 +270,28 @@ export const api = {
       pipelinePlan: [
         { stage: "Data Preprocessing", action: "RobustScaler on Monthly Spend & Tenure", reason: "Isolates skewed tail distributions without distorting variance." },
         { stage: "Categorical Encoding", action: "Target & Frequency Encoding", reason: "Preserves relationship with target across contract_type." },
-        { stage: "Algorithm Suite", action: "Gradient Boosting (CatBoost + LightGBM)", reason: "Non-linear feature interactions make gradient-boosted trees the champion choice." },
-        { stage: "Deployment Strategy", action: "ONNX Microservice with Real-Time Inference < 10ms", reason: "Enables instant scoring on customer retention events." }
+        { stage: "Algorithm Suite", action: "Gradient Boosting (LightGBM + XGBoost)", reason: "Non-linear feature interactions make gradient-boosted trees the champion choice." },
+        { stage: "Deployment Strategy", action: "FastAPI Microservice with Real-Time Inference < 10ms", reason: "Enables instant scoring on customer retention events." }
       ]
     };
   },
 
   async trainModelSuite(category: string, target: string): Promise<AutoMLModel[]> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/model/train`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category, target }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return data.models;
-      }
-    } catch (e) {
-      console.warn('Backend model training fallback', e);
-    }
-    return SAMPLE_MODELS;
+    const data = await tryFetchJson<{ models: AutoMLModel[] }>(`${API_BASE_URL}/api/model/train`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ category, target }),
+    });
+    return data?.models ?? SAMPLE_MODELS;
   },
 
   async livePredict(features: Record<string, any>): Promise<LivePredictionResult> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/model/predict`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ features }),
-      });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Backend predict fallback', e);
-    }
+    const data = await tryFetchJson<LivePredictionResult>(`${API_BASE_URL}/api/model/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ features }),
+    });
+    if (data) return data;
     const tickets = Number(features.support_tickets || 1);
     const prob = Math.min(95, Math.max(5, tickets * 22 + 10));
     return {
@@ -303,33 +299,23 @@ export const api = {
       churnProbability: prob,
       confidenceScore: prob > 50 ? prob : 100 - prob,
       inferenceTimeMs: 4.8,
-      championAlgorithm: "CatBoost v4.2"
+      championAlgorithm: "LightGBM Classifier"
     };
   },
 
   async cleanDataset(): Promise<DatasetInfo> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/clean`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Backend clean fallback', e);
-    }
-    return { ...SAMPLE_DATASETS['ecommerce-churn'], healthScore: 99, missingCells: 0, anomalyCount: 0 };
+    const data = await tryFetchJson<DatasetInfo>(`${API_BASE_URL}/api/clean`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    return data ?? { ...SAMPLE_DATASETS['ecommerce-churn'], healthScore: 99, missingCells: 0, anomalyCount: 0 };
   },
 
   async switchSample(sampleId: string): Promise<DatasetInfo> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/sample/${encodeURIComponent(sampleId)}`, {
-        method: 'POST',
-      });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Backend sample switch fallback', e);
-    }
-    return SAMPLE_DATASETS[sampleId] || SAMPLE_DATASETS['ecommerce-churn'];
+    const data = await tryFetchJson<DatasetInfo>(`${API_BASE_URL}/api/sample/${encodeURIComponent(sampleId)}`, {
+      method: 'POST',
+    });
+    return data ?? (SAMPLE_DATASETS[sampleId] || SAMPLE_DATASETS['ecommerce-churn']);
   },
 
   getDownloadCsvUrl(): string {
@@ -337,12 +323,10 @@ export const api = {
   },
 
   async getFairnessAudit(): Promise<FairnessAudit> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/diagnostics/fairness`, { cache: 'no-store' });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Fairness audit fallback', e);
-    }
+    const data = await tryFetchJson<FairnessAudit>(`${API_BASE_URL}/api/diagnostics/fairness`, {
+      cache: 'no-store',
+    });
+    if (data) return data;
     return {
       target: 'churned',
       task: 'classification',
@@ -363,12 +347,11 @@ export const api = {
   },
 
   async exportModelSnippet(): Promise<{ champion: string; target: string; features: string[]; snippet: string }> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/model/export`, { cache: 'no-store' });
-      if (res.ok) return await res.json();
-    } catch {
-      // Fallback
-    }
+    const data = await tryFetchJson<{ champion: string; target: string; features: string[]; snippet: string }>(
+      `${API_BASE_URL}/api/model/export`,
+      { cache: 'no-store' },
+    );
+    if (data) return data;
     return {
       champion: 'LightGBM Classifier',
       target: 'churned',
@@ -378,16 +361,12 @@ export const api = {
   },
 
   async runHypothesisTest(feature: string, target: string): Promise<HypothesisTestResult> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/statistics/test`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ feature, target }),
-      });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Hypothesis test fallback', e);
-    }
+    const data = await tryFetchJson<HypothesisTestResult>(`${API_BASE_URL}/api/statistics/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feature, target }),
+    });
+    if (data) return data;
     return {
       feature,
       target,
@@ -403,30 +382,24 @@ export const api = {
   },
 
   async runJEV(query: string): Promise<JEVDecisionResult> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/jev/deliberate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
-      });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Backend JEV fallback', e);
-    }
-    return { ...SAMPLE_JEV_DECISION, query };
+    const data = await tryFetchJson<JEVDecisionResult>(`${API_BASE_URL}/api/jev/deliberate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query }),
+    });
+    return data ?? { ...SAMPLE_JEV_DECISION, query };
   },
 
   async chatCopilot(message: string): Promise<{ reply: string; citation: string; groundingScore: number }> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/copilot/chat`, {
+    const data = await tryFetchJson<{ reply: string; citation: string; groundingScore: number }>(
+      `${API_BASE_URL}/api/copilot/chat`,
+      {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message }),
-      });
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Backend Copilot fallback', e);
-    }
+      },
+    );
+    if (data) return data;
     return {
       reply: `Analysis from offline context: customers with 3+ support tickets churn at an 81.4% rate. Resolving friction tickets remains top priority.`,
       citation: 'Ground Truth: 2,400 records • Feature weight: 38%',
